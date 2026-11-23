@@ -1,0 +1,87 @@
+{
+  "id": "dss",
+  "title": "dsh-shell-surfaces",
+  "version": 1,
+  "goals": [
+    {
+      "id": "g-table",
+      "title": "面的表：35 个面，每种都有 kind、argv、guide、capabilities 与 versionCommand",
+      "status": "done",
+      "after": [],
+      "files": ["lib/surfaces.js"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-scan",
+      "title": "扫描这台机器：PATH、安装根、WSL 发行版，脚本走文件而不是 stdin",
+      "status": "done",
+      "after": ["g-table"],
+      "files": ["lib/discover.js"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-sessions",
+      "title": "会话池：每个（所有者、面、名字）一条长命进程，三条关闭路径",
+      "status": "done",
+      "after": ["g-runner"],
+      "files": ["lib/sessions.js"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-usage",
+      "title": "用量记录：每个面跑过几次，客户端按它决定格子大小",
+      "status": "done",
+      "after": ["g-runner"],
+      "files": ["lib/usage.js"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-versions",
+      "title": "版本探测与缓存：问能答的面，清掉不再被问的旧答案",
+      "status": "done",
+      "after": ["g-table"],
+      "files": ["lib/versions.js"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-runner",
+      "title": "运行器：argv 形状、窗口面与容器面的特殊路径、tabby 窗口自关",
+      "status": "done",
+      "after": ["g-table", "g-scan"],
+      "files": ["lib/runner.js"],
+      "tests": ["test/surfaces-test.mjs", "scripts/live-check.mjs"]
+    },
+    {
+      "id": "g-tool",
+      "title": "工具注册：schema、run/surfaces/versions 三个动作、结果形状与渲染",
+      "status": "done",
+      "after": ["g-runner", "g-sessions", "g-usage", "g-versions"],
+      "files": ["lib/index.js", "cordis.patch.yml"],
+      "tests": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-client",
+      "title": "浏览器那一半：表格、树图、滑块与把手，结构从拍平的文本重新解析",
+      "status": "done",
+      "after": ["g-tool"],
+      "files": ["lib/client.js"],
+      "tests": ["test/client-bundle-test.mjs"]
+    },
+    {
+      "id": "g-scripts",
+      "title": "脚本集：垫片、Tabby agent 与清理、live check、各类探针",
+      "status": "done",
+      "after": ["g-runner"],
+      "files": ["scripts/dss-exec.mjs", "scripts/dss-tabby-agent.mjs", "scripts/close-tabby-dss.ps1", "scripts/tabby-setup.mjs", "scripts/pty_runner.py", "scripts/pty-gate.ps1", "scripts/pty-gate.sh"],
+      "tests": ["scripts/live-check.mjs"]
+    },
+    {
+      "id": "g-docs",
+      "title": "双语文档：README 与 README.zh-CN，两份读同一份事实",
+      "status": "done",
+      "after": ["g-tool", "g-client"],
+      "files": ["README.md", "README.zh-CN.md"],
+      "tests": []
+    }
+  ]
+}

@@ -111,7 +111,7 @@ if (typeof exported.renderTree === 'function') {
   const tree = exported.renderTree(listingText);
 
   // The toolbar carries both choices: which view, and how tall a row is. The view
-  // defaults to the table because thirty-five rows of six attributes is a table's
+  // defaults to the table because a row per face of six attributes is a table's
   // job, and columns that line up make comparing two faces a glance.
   const bar = tree.props.children[0];
   const viewButtons = bar.props.children[0].props.children;

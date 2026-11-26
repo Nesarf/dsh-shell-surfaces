@@ -17,7 +17,8 @@ dsh plugin --profile <profile> add github:Nesarf/dsh-shell-surfaces#v1.0.0  # a 
 The tag is the version that can be named. Installing from `main` gets whatever it holds
 today; installing a tag gets the commit that was decided on -- which is what "install the
 same thing again tomorrow" and "go back to what worked" both need. `v1.0.0` is the first
-such point: thirty-five faces, two views of the same rows, and sizes a reader can drag.
+such point: the table as the machine it was tagged from had it -- thirty-five faces
+there, two views of the same rows, and sizes a reader can drag.
 
 The badge is the whole test workflow: the pure self-test, and a live check that
 runs one real command on every surface the runner has -- on Windows and on Linux --
@@ -25,10 +26,12 @@ then feeds those answers into the same table a person reads. A green badge means
 "the table and the argv shape still hold, and both platforms still answered", not
 just "the linter passed".
 
-One DSH tool for the execution surfaces this machine has -- thirty-five faces at
-the last measurement: a WSL Linux userland and the ten shells inside it, the MSYS2
-userland's six, four interpreters, both PowerShells, four window hosts, two container
-runtimes, a remote destination, a real console, and nushell.
+One DSH tool for the execution surfaces this machine has -- thirty-two faces on the
+machine this was last measured on, and the number follows the machine rather than the
+code: a WSL Linux userland and the ten shells inside it, the MSYS2 userland's six, four
+interpreters, both PowerShells, four window hosts, a remote destination, a real console,
+and nushell. A machine that carries a container runtime gets a throwaway face per
+runtime; this one carries neither, so its throwaway count is zero rather than two.
 
 It exists because a rule that is only written down is not a capability. The
 selection rules for these surfaces have been recorded for a while, but a session
@@ -245,10 +248,16 @@ rather than a special case in code: `brush` is the shell inside the MSYS2 userla
 refuses the path translation its siblings perform, and its tag says so.
 
 Measured on this machine: ten faces keep a session, thirty take stdin, seven translate
-paths, four open a window, two are throwaway, and exactly **one** needs a real terminal
-(`pty`). Those numbers are assertions in `test/surfaces-test.mjs`, not a description --
-a table that grew a second interactive face would fail the test before it could mislead
-anyone reading it.
+paths, four open a window, and exactly **one** needs a real terminal (`pty`). Those
+numbers are assertions in `test/surfaces-test.mjs`, not a description -- a table that
+grew a second interactive face would fail the test before it could mislead anyone
+reading it.
+
+The container runtimes are the one capability that follows the machine instead of the
+table. A distribution carrying neither podman nor docker has no throwaway face at all,
+so the test does not name a pair to demand: it asks that the probe's finding and the
+table agree, and fails in either direction -- a runtime that never reached the table,
+and a throwaway face with nothing behind it.
 
 ### The command travels on stdin, not as an argument
 
@@ -496,8 +505,8 @@ claim. An absent face is dimmed and struck through rather than hidden.
 
 Three things the picture can do that the text cannot:
 
-* **pick a cell.** At 320 pixels for thirty-five cells the map can only show names,
-  so a click opens a detail block under it with that face's summary and its full
+* **pick a cell.** At 320 pixels the map can only show names, so a click opens a
+  detail block under it with that face's summary and its full
   `when:`. A tooltip cannot stay open while a paragraph is read.
 * **say what is not a face.** The scan finds programs that never become rows --
   `conhost.exe`, `tmux`, `screen`, `zellij`, `abduco`, `kitty`, `gnome-terminal` on
@@ -577,8 +586,8 @@ subordinate to the tree without pretending to be a child.
 
 ## Why one tool and not seven
 
-Every registered tool spends part of the context on its description. Thirty-five
-tools would say the same thing thirty-five times. The selection rules -- which surface for a
+Every registered tool spends part of the context on its description. A tool per face
+would say the same thing once per face. The selection rules -- which surface for a
 structured pipe, which for a Linux-only tool, which for a program that waits for
 input -- live in this one description, and a session reads them exactly when it
 is choosing.
@@ -774,6 +783,12 @@ The `cordis` range is `>=4.0.4 <4.2.0-0` on purpose: the host shipped 4.1.0 whil
 this file still said `~4.0.4`, and a caret that wide would also accept a 4.2 that no
 one has run this table against. When the host moves, move the upper bound with it.
 
+If the suite stops with `ERR_MODULE_NOT_FOUND` naming one of those four packages, the
+link is gone rather than the plugin broken -- a host upgrade that rotates its package
+directory is enough. Point it at the host's current directory again with the loop
+above. Nothing else in the tree refers to those paths, so a dangling link is the whole
+symptom.
+
 ## Verification
 
 ```
@@ -835,8 +850,8 @@ the kernel and a `/proc` count, nu returned a number through a structured pipeli
 msys returned its bash version and a package count, zsh its parameter-expansion
 result, fish its arithmetic result, brush an uppercased string, and pty answered a
 `Read-Host` prompt with `y` and printed the branch it took. That list has since
-grown to thirty-five faces -- which is exactly why the live check reads the table
-instead of keeping a list of its own.
+grown with the table -- which is exactly why the live check reads it instead of
+keeping a list of its own.
 
 ## Honest boundaries
 
@@ -875,3 +890,10 @@ instead of keeping a list of its own.
 * Of the terminal programs this machine has, four are faces (`wt`, `mintty`,
   `wezterm`, `tabby`) and the rest stay reports. `pty` remains the one real
   console, and the one shape no window face carries.
+* WezTerm needs its runtime directory to resolve. `~/.local/share/wezterm` is where
+  the mux server puts its socket, and a directory junction there pointing at a drive
+  that no longer exists makes every pane fail with `os error 183` -- an error code
+  about a file already existing, reported for a path that cannot be created at all.
+  Measured 2026-11-27 after a machine move; re-pointing the junction was the whole
+  fix. A stale socket file produces the same two messages, and `lib/runner.js` does
+  clear that one and retry.

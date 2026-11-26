@@ -104,6 +104,12 @@ const WINDOWS_CASES = {
   // other faces are. Absent on a machine without podman, where this case skips.
   podman: { command: 'echo podman-ok; head -1 /etc/os-release' },
   docker: { command: 'echo docker-ok; head -1 /etc/os-release' },
+  // The remote face leaves the machine over ssh, so what it needs is a destination
+  // that answers without a password rather than a program on PATH. `dss-loopback`
+  // is the host the README's recipe stands up for this check; when it is not
+  // running the connection is refused, and the second guard below records that as
+  // a skip with its reason instead of blaming the plugin.
+  'ssh-dss-loopback': { command: 'echo ssh-ok; uname -s' },
   pty: { command: `powershell -NoProfile -ExecutionPolicy Bypass -File ${ptyGate}`, send: ['y\n'] },
 };
 
@@ -156,6 +162,7 @@ const EXPECT = {
   cscript: { re: /^\s*42\s*$/m, why: 'Windows Script Host answered from a temporary .vbs' },
   podman: { re: /podman-ok/, why: 'a throwaway container answered from the image' },
   docker: { re: /docker-ok/, why: 'a throwaway container answered through docker' },
+  'ssh-dss-loopback': { re: /ssh-ok/, why: 'a command crossed ssh and came back' },
   wt: { re: /wt-ok/, why: 'the shim carried a command into a Windows Terminal tab' },
   mintty: { re: /mintty-ok/, why: 'the shim carried a command into a mintty window' },
   wezterm: { re: /wezterm-ok/, why: 'a wezterm pane answered and was read back' },
@@ -276,7 +283,9 @@ for (const id of wanted) {
   // it; this catches the run that still hit a machine-level condition.
   if (
     result.exitCode !== 0 &&
-    /WSL_E_DISTRO_NOT_FOUND|no distribution|is not importable|ModuleNotFoundError/i.test(result.stdout + result.stderr)
+    /WSL_E_DISTRO_NOT_FOUND|no distribution|is not importable|ModuleNotFoundError|Connection refused/i.test(
+      result.stdout + result.stderr,
+    )
   ) {
     rows.push({ id, state: 'skip', detail: flatten(`${result.stdout} ${result.stderr}`, 120), ms: String(ms) });
     tally.skip += 1;

@@ -362,11 +362,31 @@ equal('four faces open a window', capIds('gui').length, 4);
 // red (2026-10-25), and the fix is a platform guard, not a looser number.
 if (process.platform === 'win32') {
   equal('ten faces keep a session', capIds('session').length, 10);
-  equal('the container runtimes are the throwaway ones', capIds('throwaway').sort().join(','), 'docker,podman');
 } else {
   check('this platform still reports sessions, however many it has', capIds('session').length > 0);
-  check('and a platform without container runtimes reports no throwaway face', capIds('throwaway').length === 0);
 }
+
+// The container runtimes are FOUND, not assumed, so the assertion has to be about
+// the agreement between the probe and the table rather than about the number this
+// machine happens to have. Written the other way it demanded `docker,podman` on any
+// Windows runner, and a machine whose distribution carries neither runtime -- which
+// is the ordinary case, not a broken one -- failed with `expected "docker,podman",
+// got ""` while everything else passed (measured 2026-11-27: 187 of 188).
+//
+// Both directions still fail loudly: a probed runtime that never reached the table
+// breaks it, and so does a throwaway face with nothing behind it.
+const probedRuntimes = [...new Set(report.tools.map((hit) => hit.name))]
+  .filter((name) => name === 'podman' || name === 'docker')
+  .sort();
+equal(
+  'the container runtimes the probe found are the throwaway faces the table has',
+  capIds('throwaway').sort().join(','),
+  probedRuntimes.join(','),
+);
+check(
+  'a found runtime is not dropped on the way into the table',
+  probedRuntimes.every((name) => capIds('throwaway').includes(name)),
+);
 check('the MSYS2 userland translates paths', resolvedTree.msys.capabilities.pathTranslation === true);
 check('brush is the one shell there that refuses the translation', resolvedTree.brush.capabilities.pathTranslation === false);
 check('and wsl does not translate them either', resolvedTree.wsl.capabilities.pathTranslation === false);

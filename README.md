@@ -735,6 +735,45 @@ Each of these was measured on this machine, and each shapes the argv:
 | `test/surfaces-test.mjs` | the table, the argv shape, the tool contract, the prompt section |
 | `test/client-bundle-test.mjs` | the bundle format, the keyed row registration, and the sentence the row says in every call phase |
 
+## The dependencies a test needs
+
+`test/surfaces-test.mjs` imports the plugin the way the host does, so it needs the
+four packages `devDependencies` names. Three of them are internal to the host build
+and are not on the public registry at the versions this plugin declares --
+`npm view @deepseek-ai/dsh-sandbox version` answers `0.0.1-rc.1` while the range
+here asks for `0.2.0-rc.2` or newer, so an `npm install` in a bare clone installs
+the wrong thing rather than nothing.
+
+Take them from the host build instead. The packages sit inside the host package
+itself, at `<dsh>/node_modules/@deepseek-ai/`:
+
+```powershell
+$dsh  = 'D:\path\to\node_modules\@deepseek-ai\dsh'
+$src  = Join-Path $dsh 'node_modules\@deepseek-ai'
+$dest = 'node_modules\@deepseek-ai'
+New-Item -ItemType Directory -Force $dest | Out-Null
+foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session') {
+  New-Item -ItemType Junction -Path (Join-Path $dest $n) -Target (Join-Path $src $n) | Out-Null
+}
+```
+
+```sh
+dsh=/path/to/node_modules/@deepseek-ai/dsh
+for n in cordis dsh-llm dsh-sandbox dsh-session; do
+  ln -s "$dsh/node_modules/@deepseek-ai/$n" "node_modules/@deepseek-ai/$n"
+done
+```
+
+`node_modules/` is in `.gitignore`, so this is a local landing, not a change to the
+repository: remove the links and the tree is as it was. Without them the suite stops
+at the first import with `ERR_MODULE_NOT_FOUND: Cannot find package
+'@deepseek-ai/dsh-sandbox'`, which reads like a broken plugin rather than a missing
+link.
+
+The `cordis` range is `>=4.0.4 <4.2.0-0` on purpose: the host shipped 4.1.0 while
+this file still said `~4.0.4`, and a caret that wide would also accept a 4.2 that no
+one has run this table against. When the host moves, move the upper bound with it.
+
 ## Verification
 
 ```

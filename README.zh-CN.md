@@ -262,6 +262,33 @@ scripts/            垫片、Tabby agent、清理脚本、live check、各类探
 test/               纯自测 195 项、客户端 99 项
 ```
 
+## 跑测试需要的那几个包
+
+`test/surfaces-test.mjs` 按宿主的引入方式 import 插件本身，所以它要 `devDependencies` 里列的那四个包。其中三个是宿主构建内部的包，公共 registry 上并没有这个插件声明的版本 ——`npm view @deepseek-ai/dsh-sandbox version` 答的是 `0.0.1-rc.1`，而这里要的是 `0.2.0-rc.2` 或更新的，于是在一个干净的 clone 里跑 `npm install` 装到的是错的东西，而不是什么都没装。
+
+改从宿主构建里取。那几个包就在宿主包自己内部，路径是 `<dsh>/node_modules/@deepseek-ai/`：
+
+```powershell
+$dsh  = 'D:\path\to\node_modules\@deepseek-ai\dsh'
+$src  = Join-Path $dsh 'node_modules\@deepseek-ai'
+$dest = 'node_modules\@deepseek-ai'
+New-Item -ItemType Directory -Force $dest | Out-Null
+foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session') {
+  New-Item -ItemType Junction -Path (Join-Path $dest $n) -Target (Join-Path $src $n) | Out-Null
+}
+```
+
+```sh
+dsh=/path/to/node_modules/@deepseek-ai/dsh
+for n in cordis dsh-llm dsh-sandbox dsh-session; do
+  ln -s "$dsh/node_modules/@deepseek-ai/$n" "node_modules/@deepseek-ai/$n"
+done
+```
+
+`node_modules/` 在 `.gitignore` 里，所以这一步是本机落地，不是对仓库的改动：把链接删掉，树就回到原样。没有这层链接时，测试会在第一个 import 处停下，报 `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/dsh-sandbox'`——读起来像插件坏了，实际只是少了一条链接。
+
+`cordis` 的范围写 `>=4.0.4 <4.2.0-0` 是有意的：宿主已经发到 4.1.0，而这个文件当时还写着 `~4.0.4`；宽到 `^4.0.4` 又会连 4.2 一起接受，而 4.2 上没人跑过这张表。宿主往前走时，把上界一起往前挪。
+
 ## 验收
 
 ```

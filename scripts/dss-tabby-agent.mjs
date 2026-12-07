@@ -17,10 +17,11 @@
 
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cacheRoot } from '../lib/cache-root.js';
 
-const jobFile = process.env.DSS_TABBY_JOB ?? 'E:\\DaShaoHuo\\cache\\tmp\\dss-tabby-job.json';
+const jobFile = process.env.DSS_TABBY_JOB ?? join(cacheRoot(), 'tmp', 'dss-tabby-job.json');
 const resultFile = `${jobFile}.result`;
 const closerScript = fileURLToPath(new URL('./close-tabby-dss.ps1', import.meta.url));
 

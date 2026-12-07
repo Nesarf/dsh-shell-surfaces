@@ -16,11 +16,12 @@
 
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { cacheRoot } from '../lib/cache-root.js';
 
 const PROFILE_NAME = 'dss';
 const PROFILE_ID = '7f3a1c2e-d55a-4b1a-9c3e-0a1b2c3d4e5f';
 const AGENT = join(import.meta.dirname, 'dss-tabby-agent.mjs');
-export const INSTANCE_DIR = process.env.DSS_TABBY_DATA ?? 'E:\\DaShaoHuo\\cache\\tabby-dss';
+export const INSTANCE_DIR = process.env.DSS_TABBY_DATA ?? join(cacheRoot(), 'tabby-dss');
 
 function configFile() {
   return join(INSTANCE_DIR, 'config.yaml');

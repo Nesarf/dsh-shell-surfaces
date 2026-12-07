@@ -122,6 +122,8 @@ const WINDOW_CASES = {
   // Tabby needs the one-time profile install (`node scripts/tabby-setup.mjs`);
   // without it this case waits out its budget and fails, which is the honest
   // report -- the profile is a configuration a person has to accept once.
+  // Measured 2026-11-27: 6.7 s with the profile in place, against a 120 s timeout
+  // for the same call before it, so the setup step is what that budget was going to.
   tabby: { command: 'echo tabby-ok' },
 };
 

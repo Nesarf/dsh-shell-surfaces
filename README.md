@@ -897,3 +897,12 @@ keeping a list of its own.
   Measured 2026-11-27 after a machine move; re-pointing the junction was the whole
   fix. A stale socket file produces the same two messages, and `lib/runner.js` does
   clear that one and retry.
+* A Tabby call crosses **two copies of this code**: the plugin module inside the
+  running host, which writes the job file, and the agent Tabby launches, which reads
+  it. Both compute the same path through `lib/cache-root.js`, so they agree only while
+  both are the same revision. Measured 2026-11-27: after the job path moved off a
+  hard-coded drive, the host still wrote the old location while the agent looked in
+  the new one -- the window opened with nothing to run in it, the call timed out after
+  120 s, and the job file was found sitting in the old directory with the command
+  inside it. Re-pointing the code does not help; the running host has to restart,
+  because a plugin edit never reaches a module it already loaded.

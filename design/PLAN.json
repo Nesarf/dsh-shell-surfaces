@@ -1,87 +1,199 @@
 {
   "id": "dss",
   "title": "dsh-shell-surfaces",
-  "version": 1,
+  "version": 2,
+  "sections": ["structure", "units", "status", "plan", "environment", "conventions"],
+  "status": {
+    "phase": "released",
+    "release": "v1.0.0",
+    "measured": "2026-11-27",
+    "machine": "Windows 11, WSL2 Nyarch, MSYS2, Git for Windows, PowerShell 7.6.9",
+    "surfaces": { "known": 32, "present": 32, "answering": 24, "windowSkipped": 4 },
+    "versions": { "asked": 32, "answered": 22 },
+    "tests": { "selfTest": 189, "clientBundle": 99, "liveCheck": "24 passed, 0 failed, 5 skipped" },
+    "notes": [
+      "The surface count follows the machine: derived faces depend on what the distribution carries, and a container runtime adds one throwaway face each. Thirty-two is this machine's number, not the table's size.",
+      "Two window faces were never exercised before 2026-11-27, and both failures that surfaced were environment, not code: a dangling junction under ~/.local/share/wezterm, and a host running a module revision older than the files on disk."
+    ]
+  },
+  "structure": {
+    "convention": "lib/ is what the host loads; scripts/ is anything that has to run as its own process; test/ has to run without a host.",
+    "entries": {
+      "lib": "the plugin itself: the surface table, the runner, the scan, the session pool, usage, versions, the cache-root helper and the browser half",
+      "scripts": "the shims, agents and probes that a surface spawns as separate processes",
+      "test": "the two suites that run with plain node and no host",
+      "design": "this map",
+      ".github": "the two CI jobs, one per platform"
+    }
+  },
+  "environment": {
+    "host": {
+      "package": "@deepseek-ai/dsh",
+      "range": ">=0.2.0-rc.2 <0.3.0-0",
+      "loadedAs": "esm from lib/index.js, exported through package.json exports",
+      "clientBundle": "lib/client.js is hand-written in window.__ModuleLoader__.load format and registered into the tool.call.toolview slot"
+    },
+    "runtime": {
+      "node": ">=20",
+      "measured": "24.20.0"
+    },
+    "surfaces": {
+      "wsl": "a Linux distribution with a working /bin/bash; this machine's is Nyarch",
+      "msys": "MSYS2 at D:/msys64 unless DSH_MSYS_ROOT says otherwise",
+      "gitBash": "Git for Windows, a separate userland from MSYS2",
+      "pwsh": "PowerShell 7 at pwsh.exe; DSH_PWSH selects 5.1 instead",
+      "console": "python on PATH with pywinpty installed",
+      "containers": "podman or docker inside the distribution; optional, and absent here",
+      "windows": "Windows Terminal, mintty, WezTerm and Tabby; each opens a real window"
+    },
+    "cache": "lib/cache-root.js answers the one path the table and the separate processes must agree on: DSS_CACHE, else DSH_HOME/cache, else ~/.cache"
+  },
+  "conventions": {
+    "entries": [
+      {
+        "what": "A surface is a row in the table, never a file in another module.",
+        "why": "Adding a face has to touch exactly one file, so a probe that reads the table covers it without being told.",
+        "where": ["lib/surfaces.js", "scripts/probe-faces.mjs"]
+      },
+      {
+        "what": "No code names a drive letter for its own runtime files.",
+        "why": "Three places used to spell out E:\\DaShaoHuo\\cache and all three broke together when that drive stopped existing; the failure read like a broken surface rather than a moved directory.",
+        "where": ["lib/cache-root.js", "lib/surfaces.js", "scripts/tabby-setup.mjs", "scripts/dss-tabby-agent.mjs"]
+      },
+      {
+        "what": "The command travels on stdin to a shell, and as one argv element to a program.",
+        "why": "wsl.exe and the MSYS-family shells reparse their arguments, so a $VAR in an argument gets expanded by a shell that never ran the loop defining it.",
+        "where": ["lib/runner.js"]
+      },
+      {
+        "what": "The client rebuilds the picture only from indented text.",
+        "why": "Only the flattened result text reaches the browser, so the tree, the treemap and the crossings are parsed back out of the indentation rather than passed as a value.",
+        "where": ["lib/client.js"]
+      },
+      {
+        "what": "A self-test runs with plain node and no host.",
+        "why": "The suite has to be runnable before the plugin is loaded anywhere, which is what makes it a gate rather than a probe.",
+        "where": ["test/surfaces-test.mjs", "test/client-bundle-test.mjs"]
+      }
+    ]
+  },
+  "languagePlan": {
+    "core": {
+      "language": "javascript",
+      "root": "lib",
+      "why": "lib/ holds 4780 of the 7080 js lines in the graph, and the host loads the plugin as an ESM module from lib/index.js with package.json declaring type=module, so the core language is fixed by the runtime rather than chosen. The one other language present is scripts/pty_runner.py at 232 lines, and it exists because the console surface needs pywinpty, not because python was a better fit for anything else."
+    },
+    "scaffold": {
+      "language": "javascript",
+      "root": "test",
+      "why": "test/ carries 1439 lines in two suites that run as node modules and import the plugin directly, which is the only judge this project has. The judge being the same language as the core is a real cost - it can only agree with itself - but the alternative would be a second runtime for 1439 lines of assertions, and lib/client.js is judged by loading the real bundle behind a fake module loader rather than by reimplementing it."
+    },
+    "specialised": []
+  },
   "goals": [
     {
       "id": "g-table",
-      "title": "面的表：35 个面，每种都有 kind、argv、guide、capabilities 与 versionCommand",
+      "title": "面的表：每个面都有 kind、argv、guide、capabilities、versionCommand 与 cache-root",
+      "scope": "task",
       "status": "done",
       "after": [],
-      "files": ["lib/surfaces.js"],
-      "tests": ["test/surfaces-test.mjs"]
+      "touches": ["lib/surfaces.js", "lib/cache-root.js"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
     },
     {
       "id": "g-scan",
       "title": "扫描这台机器：PATH、安装根、WSL 发行版，脚本走文件而不是 stdin",
+      "scope": "task",
       "status": "done",
       "after": ["g-table"],
-      "files": ["lib/discover.js"],
-      "tests": ["test/surfaces-test.mjs"]
+      "touches": ["lib/discover.js"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
+    },
+    {
+      "id": "g-runner",
+      "title": "运行器：argv 形状、窗口面与容器面的特殊路径、超时分类、wezterm 的死 socket 清理",
+      "scope": "task",
+      "status": "done",
+      "after": ["g-table", "g-scan"],
+      "touches": ["lib/runner.js", "scripts/pty_runner.py"],
+      "verifiedBy": ["test/surfaces-test.mjs", "scripts/live-check.mjs"]
     },
     {
       "id": "g-sessions",
       "title": "会话池：每个（所有者、面、名字）一条长命进程，三条关闭路径",
+      "scope": "task",
       "status": "done",
       "after": ["g-runner"],
-      "files": ["lib/sessions.js"],
-      "tests": ["test/surfaces-test.mjs"]
+      "touches": ["lib/sessions.js"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
     },
     {
       "id": "g-usage",
       "title": "用量记录：每个面跑过几次，客户端按它决定格子大小",
+      "scope": "task",
       "status": "done",
       "after": ["g-runner"],
-      "files": ["lib/usage.js"],
-      "tests": ["test/surfaces-test.mjs"]
+      "touches": ["lib/usage.js"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
     },
     {
       "id": "g-versions",
       "title": "版本探测与缓存：问能答的面，清掉不再被问的旧答案",
+      "scope": "task",
       "status": "done",
       "after": ["g-table"],
-      "files": ["lib/versions.js"],
-      "tests": ["test/surfaces-test.mjs"]
-    },
-    {
-      "id": "g-runner",
-      "title": "运行器：argv 形状、窗口面与容器面的特殊路径、tabby 窗口自关",
-      "status": "done",
-      "after": ["g-table", "g-scan"],
-      "files": ["lib/runner.js"],
-      "tests": ["test/surfaces-test.mjs", "scripts/live-check.mjs"]
+      "touches": ["lib/versions.js"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
     },
     {
       "id": "g-tool",
       "title": "工具注册：schema、run/surfaces/versions 三个动作、结果形状与渲染",
+      "scope": "task",
       "status": "done",
       "after": ["g-runner", "g-sessions", "g-usage", "g-versions"],
-      "files": ["lib/index.js", "cordis.patch.yml"],
-      "tests": ["test/surfaces-test.mjs"]
+      "touches": ["lib/index.js", "cordis.patch.yml", "package.json"],
+      "verifiedBy": ["test/surfaces-test.mjs"]
     },
     {
       "id": "g-client",
-      "title": "浏览器那一半：表格、树图、滑块与把手，结构从拍平的文本重新解析",
+      "title": "浏览器那一半：表格、树图、协作图与可拖动的把手，结构从拍平的文本重新解析",
+      "scope": "task",
       "status": "done",
       "after": ["g-tool"],
-      "files": ["lib/client.js"],
-      "tests": ["test/client-bundle-test.mjs"]
+      "touches": ["lib/client.js"],
+      "verifiedBy": ["test/client-bundle-test.mjs"]
     },
     {
       "id": "g-scripts",
       "title": "脚本集：垫片、Tabby agent 与清理、live check、各类探针",
+      "scope": "task",
       "status": "done",
       "after": ["g-runner"],
-      "files": ["scripts/dss-exec.mjs", "scripts/dss-tabby-agent.mjs", "scripts/close-tabby-dss.ps1", "scripts/tabby-setup.mjs", "scripts/pty_runner.py", "scripts/pty-gate.ps1", "scripts/pty-gate.sh"],
-      "tests": ["scripts/live-check.mjs"]
+      "touches": [
+        "scripts/dss-exec.mjs",
+        "scripts/dss-tabby-agent.mjs",
+        "scripts/close-tabby-dss.ps1",
+        "scripts/minimize-window.ps1",
+        "scripts/tabby-setup.mjs",
+        "scripts/pty-gate.ps1",
+        "scripts/pty-gate.sh",
+        "scripts/probe-faces.mjs",
+        "scripts/probe-table.mjs",
+        "scripts/probe-all-shells.ps1",
+        "scripts/probe-posix.sh",
+        "scripts/probe-wsl.sh",
+        "scripts/which-surfaces.mjs"
+      ],
+      "verifiedBy": ["scripts/live-check.mjs"]
     },
     {
       "id": "g-docs",
       "title": "双语文档：README 与 README.zh-CN，两份读同一份事实",
+      "scope": "task",
       "status": "done",
       "after": ["g-tool", "g-client"],
-      "files": ["README.md", "README.zh-CN.md"],
-      "tests": []
+      "touches": ["README.md", "README.zh-CN.md"],
+      "verifiedBy": []
     }
   ]
 }

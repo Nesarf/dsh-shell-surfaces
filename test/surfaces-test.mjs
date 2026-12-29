@@ -939,7 +939,9 @@ for (const file of ['../lib/index.js', '../lib/runner.js', '../lib/surfaces.js',
 
 let hostSaid = 'the host validator was not exercised';
 try {
-  const { assertSupportedJsonSchema } = await import(process.env.DSH_TOOLS_MODULE ?? 'file:///E:/npm-global/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js');
+  const { assertSupportedJsonSchema } = await import(
+    process.env.DSH_TOOLS_MODULE ?? '@deepseek-ai/dsh-tools'
+  );
   for (const [label, schema] of [['parameters', tool.parameters], ['output.schema', tool.output.schema]]) {
     try {
       assertSupportedJsonSchema(schema);

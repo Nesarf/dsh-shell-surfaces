@@ -747,8 +747,8 @@ Each of these was measured on this machine, and each shapes the argv:
 ## The dependencies a test needs
 
 `test/surfaces-test.mjs` imports the plugin the way the host does, so it needs the
-four packages `devDependencies` names. Three of them are internal to the host build
-and are not on the public registry at the versions this plugin declares --
+five packages `devDependencies` names. They are internal to the host build and are
+not on the public registry at the versions this plugin declares --
 `npm view @deepseek-ai/dsh-sandbox version` answers `0.0.1-rc.1` while the range
 here asks for `0.2.0-rc.2` or newer, so an `npm install` in a bare clone installs
 the wrong thing rather than nothing.
@@ -761,14 +761,14 @@ $dsh  = 'D:\path\to\node_modules\@deepseek-ai\dsh'
 $src  = Join-Path $dsh 'node_modules\@deepseek-ai'
 $dest = 'node_modules\@deepseek-ai'
 New-Item -ItemType Directory -Force $dest | Out-Null
-foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session') {
+foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session','dsh-tools') {
   New-Item -ItemType Junction -Path (Join-Path $dest $n) -Target (Join-Path $src $n) | Out-Null
 }
 ```
 
 ```sh
 dsh=/path/to/node_modules/@deepseek-ai/dsh
-for n in cordis dsh-llm dsh-sandbox dsh-session; do
+for n in cordis dsh-llm dsh-sandbox dsh-session dsh-tools; do
   ln -s "$dsh/node_modules/@deepseek-ai/$n" "node_modules/@deepseek-ai/$n"
 done
 ```
@@ -779,11 +779,11 @@ at the first import with `ERR_MODULE_NOT_FOUND: Cannot find package
 '@deepseek-ai/dsh-sandbox'`, which reads like a broken plugin rather than a missing
 link.
 
-The `cordis` range is `>=4.0.4 <4.2.0-0` on purpose: the host shipped 4.1.0 while
-this file still said `~4.0.4`, and a caret that wide would also accept a 4.2 that no
-one has run this table against. When the host moves, move the upper bound with it.
+The `cordis` range is `~4.3.0` on purpose: that is the peer every internal package of
+the host build declares, and a wider range would accept a version no host build has
+run this table against. When the host moves, move the range with it.
 
-If the suite stops with `ERR_MODULE_NOT_FOUND` naming one of those four packages, the
+If the suite stops with `ERR_MODULE_NOT_FOUND` naming one of those five packages, the
 link is gone rather than the plugin broken -- a host upgrade that rotates its package
 directory is enough. Point it at the host's current directory again with the loop
 above. Nothing else in the tree refers to those paths, so a dangling link is the whole

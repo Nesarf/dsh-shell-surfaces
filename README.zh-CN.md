@@ -264,7 +264,7 @@ test/               纯自测 195 项、客户端 99 项
 
 ## 跑测试需要的那几个包
 
-`test/surfaces-test.mjs` 按宿主的引入方式 import 插件本身，所以它要 `devDependencies` 里列的那四个包。其中三个是宿主构建内部的包，公共 registry 上并没有这个插件声明的版本 ——`npm view @deepseek-ai/dsh-sandbox version` 答的是 `0.0.1-rc.1`，而这里要的是 `0.2.0-rc.2` 或更新的，于是在一个干净的 clone 里跑 `npm install` 装到的是错的东西，而不是什么都没装。
+`test/surfaces-test.mjs` 按宿主的引入方式 import 插件本身，所以它要 `devDependencies` 里列的那五个包。它们都是宿主构建内部的包，公共 registry 上并没有这个插件声明的版本 ——`npm view @deepseek-ai/dsh-sandbox version` 答的是 `0.0.1-rc.1`，而这里要的是 `0.2.0-rc.2` 或更新的，于是在一个干净的 clone 里跑 `npm install` 装到的是错的东西，而不是什么都没装。
 
 改从宿主构建里取。那几个包就在宿主包自己内部，路径是 `<dsh>/node_modules/@deepseek-ai/`：
 
@@ -273,23 +273,23 @@ $dsh  = 'D:\path\to\node_modules\@deepseek-ai\dsh'
 $src  = Join-Path $dsh 'node_modules\@deepseek-ai'
 $dest = 'node_modules\@deepseek-ai'
 New-Item -ItemType Directory -Force $dest | Out-Null
-foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session') {
+foreach ($n in 'cordis','dsh-llm','dsh-sandbox','dsh-session','dsh-tools') {
   New-Item -ItemType Junction -Path (Join-Path $dest $n) -Target (Join-Path $src $n) | Out-Null
 }
 ```
 
 ```sh
 dsh=/path/to/node_modules/@deepseek-ai/dsh
-for n in cordis dsh-llm dsh-sandbox dsh-session; do
+for n in cordis dsh-llm dsh-sandbox dsh-session dsh-tools; do
   ln -s "$dsh/node_modules/@deepseek-ai/$n" "node_modules/@deepseek-ai/$n"
 done
 ```
 
 `node_modules/` 在 `.gitignore` 里，所以这一步是本机落地，不是对仓库的改动：把链接删掉，树就回到原样。没有这层链接时，测试会在第一个 import 处停下，报 `ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/dsh-sandbox'`——读起来像插件坏了，实际只是少了一条链接。
 
-`cordis` 的范围写 `>=4.0.4 <4.2.0-0` 是有意的：宿主已经发到 4.1.0，而这个文件当时还写着 `~4.0.4`；宽到 `^4.0.4` 又会连 4.2 一起接受，而 4.2 上没人跑过这张表。宿主往前走时，把上界一起往前挪。
+`cordis` 的范围写 `~4.3.0` 是有意的：宿主构建的每个内部包都声明了这个 peer，而更宽的范围会接受一个没人拿这张表跑过的版本。宿主往前走时，把范围一起往前挪。
 
-如果测试停在 `ERR_MODULE_NOT_FOUND`，并且点名的是这四个包之一，那是链接断了，不是插件坏了 —— 宿主升级换了包目录就够断一次。用上面那段循环重新指向宿主当前的目录即可。树里没有别的东西引用那些路径，所以一条悬空的链接就是全部症状。
+如果测试停在 `ERR_MODULE_NOT_FOUND`，并且点名的是这五个包之一，那是链接断了，不是插件坏了 —— 宿主升级换了包目录就够断一次。用上面那段循环重新指向宿主当前的目录即可。树里没有别的东西引用那些路径，所以一条悬空的链接就是全部症状。
 
 ## 验收
 

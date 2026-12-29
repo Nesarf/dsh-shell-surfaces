@@ -64,14 +64,13 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.2 <0.5.0-0",
-    "@deepseek-ai/dsh-sandbox": ">=0.2.0-rc.2 <0.5.0-0",
-    "@deepseek-ai/dsh-session": ">=0.2.0-rc.2 <0.5.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.0-rc.2 <0.5.0-0"
+    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "^0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.0-rc.2 <0.5.0-0",
-    "@deepseek-ai/dsh-sandbox": ">=0.2.0-rc.2 <0.5.0-0"
+    "@deepseek-ai/dsh": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh": {
